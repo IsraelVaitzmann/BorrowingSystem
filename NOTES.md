@@ -1,45 +1,98 @@
-# הערות פיתוח
+# NOTES
 
-## מה מומש
+## What Was Left Out of the MVP
 
-מערכת חד-עמודית (Next.js App Router + TypeScript + Tailwind) בעברית מלאה ו-RTL, עם מצב בזיכרון בלבד (ללא DB/API):
+The goal of the first version was to keep the system small and focused on the main problem: knowing which equipment is available, who currently has borrowed equipment, and allowing employees to borrow and return items quickly.
 
-- מעבר עובד/מנהל ובורר "משתמש נוכחי" (5 עובדים מדומים).
-- רשימת ~12 פריטי ציוד ב-4 קטגוריות, חלקם זמינים וחלקם מושאלים מראש.
-- חיפוש (לפי שם/קטגוריה) וסינון (הכל / זמין / מושאל / הציוד שלי).
-- השאלה מיידית ללא אישור, עם פידבק הצלחה/שגיאה בעברית.
-- החזרה על ידי העובד המשאיל בלבד; מנהל יכול להחזיר כל פריט.
-- תצוגת מנהל: 3 סטטיסטיקות מחושבות + טבלת "ציוד מושאל" (הופכת לכרטיסים במובייל).
-- כל הלוגיקה העסקית (השאלה/החזרה/הרשאות) מרוכזת ב-`lib/equipment.ts` כפונקציות טהורות, כדי שלא תהיה לוגיקה סותרת בין הרכיבים.
+The following features were intentionally left for future versions.
 
-## מה הייתי מוסיף עם יותר זמן
+### 1. Database & Persistence
 
-הבאים הושמטו בכוונה כדי לשמור על MVP ממוקד — לא נשכחו:
+Currently, all data is stored in memory and resets when the application reloads.
 
-- אימות אמיתי / SSO ארגוני.
-- בסיס נתונים אמיתי (המצב מתאפס בכל רענון).
-- מערכת הזמנות/תורים לציוד תפוס.
-- תאריך יעד להחזרה והתראות על איחור.
-- התראות (מייל/פוש) על השאלה/החזרה.
-- היסטוריית השאלות מלאה לכל פריט/משתמש.
-- ניהול מלאי (הוספה/עריכה/מחיקה של פריטים) וניהול משתמשים.
-- מסלול ביקורת (audit trail).
-- סריקת QR לזיהוי מהיר של פריט.
-- בדיקות אוטומטיות (unit/e2e).
-- בדיקת נגישות מעמיקה יותר (קורא מסך, ניווט מקלדת מלא).
-- ולידציה בצד שרת — כרגע הכול לוגיקה בצד לקוח, מספיק להדגמה אך לא לפרודקשן.
+A future version would use a database to persist:
 
-## החלטות ופשרות מרכזיות
+* Users
+* Equipment
+* Active loans
+* Loan history
 
-- **מצב בזיכרון בלבד** — לא נדרש persistence לתרגיל, ו-React state שומר על המימוש פשוט וקריא.
-- **ללא תהליך אישור** — השאלה מיידית עונה על הצורך המרכזי (לדעת מי מחזיק מה) בלי תקורה.
-- **ללא מערכת הזמנות** — לא נדרש כרגע; אם פריט תפוס, עובד רואה מי מחזיק אותו ויכול לפנות ישירות.
-- **סימולציית תפקיד/משתמש נפרדת ופשוטה** — בורר תפקיד ובורר משתמש הם שני מצבים בלתי-תלויים, ולא אובייקט User מלא עם auth.
-- **חוויה בעמוד יחיד** — גם תצוגת המנהל בנויה מעל אותם רכיבי רשימה/כרטיס של העובד, כדי לא לבנות "אפליקציה שנייה".
-- **ישות Loan נשמרה בנפרד מ-Item**, למרות שבתיאוריה אפשר היה לשמור `borrowedBy`/`borrowedAt` ישירות על ה-Item. Loan מייצג בצורה נקייה יותר את פעולת ההשאלה ומאפשר בעתיד היסטוריה מלאה (כמה פעמים הושאל פריט, על ידי מי) בלי לשנות את מודל ה-Item.
+### 2. Real Authentication & Permissions
 
-## דוגמאות פרומפטים ששימשו בפיתוח
+In the MVP, the current user and role are selected manually for demonstration purposes.
 
-- "בדוק את הריפו הקיים, בנה תוכנית יישום קצרה, וזהה אילו קבצים תיצור לפני שאתה כותב קוד."
-- "הרץ npm run build ותקן שגיאות TypeScript/build; ואז עבור על תרחיש ה-UX המלא — השאלה כעובד, בדיקת 'הציוד שלי', מעבר בין משתמשים, והחזרה כמנהל — כדי לוודא שהכול עובד."
-- "ודא שאין overflow אופקי במובייל ושה-RTL נכון בפועל (לא רק תרגום), כולל כיוון כפתורים וטבלאות."
+In a production version, I would integrate the system with the company's authentication system or SSO. The logged-in employee would be identified automatically, and manager permissions would be assigned based on the authenticated user.
+
+### 3. Equipment Reservations
+
+The MVP only allows employees to borrow equipment that is currently available.
+
+A future version could allow employees to reserve equipment for a specific date and prevent conflicting reservations.
+
+### 4. Return Dates & Reminders
+
+Currently, the system only records when an item was borrowed.
+
+A future version could include an expected return date and automatically remind employees when equipment is due or overdue.
+
+### 5. Loan History
+
+The current `Loan` model already represents each borrowing action as a separate event.
+
+A future manager view could use this data to show:
+
+* Who borrowed an item
+* When it was borrowed
+* When it was returned
+* Previous borrowers
+* Current holder
+
+### 6. Inventory Management
+
+The MVP uses a predefined equipment list.
+
+A future manager interface could allow managers to:
+
+* Add equipment
+* Edit equipment
+* Remove or deactivate equipment
+* Manage categories
+* Mark equipment as damaged or under maintenance
+
+### 7. QR / NFC Support
+
+Each physical item could eventually have a QR code or NFC tag.
+
+Scanning the item could open it directly in the system, allowing an employee to borrow or return it without manually searching for the equipment.
+
+---
+
+## Decisions and Trade-offs
+
+I intentionally did not add a manager approval process for borrowing. For an office with only a few dozen shared items, immediate borrowing provides a simpler experience and solves the main problem with fewer steps.
+
+I also avoided introducing reservations, due dates, or additional states such as `PENDING`, `APPROVED`, and `OVERDUE`. This keeps the state machine small and appropriate for the MVP.
+
+I separated `Item` and `Loan` even though a smaller implementation could store the current borrower directly on the item. Having a separate `Loan` entity means each borrowing action is represented independently and makes adding loan history later straightforward.
+
+Item availability is derived from whether an active loan exists instead of storing the same information in multiple places. This keeps a single source of truth and avoids inconsistent states.
+
+---
+
+## AI Tools
+
+I used Claude Code and AI tools to assist with planning, implementation, and reviewing the solution.
+
+Some of the main prompts used were:
+
+### Prompt 1 — Planning & Implementation
+
+> Plan and implement a small MVP for an office equipment lending system using Next.js, TypeScript, and Tailwind. The interface should be Hebrew RTL, include Employee and Manager modes, use in-memory data only, and support immediate borrowing and returning. Keep the solution simple and avoid features outside the MVP requirements.
+
+### Prompt 2 — Data Model & Permissions
+
+> Review the data model and state machine. Make sure an item can have at most one active loan, employees can only return equipment they borrowed, and managers can return any borrowed item. All user-facing errors should be displayed in Hebrew.
+
+### Prompt 3 — Pre-Submission Review
+
+> Review the implementation as if you were evaluating the candidate assignment. Test borrowing and returning flows, switching users, Employee/Manager permissions, RTL behavior, responsiveness, and error states. Fix issues without expanding the scope of the MVP.
